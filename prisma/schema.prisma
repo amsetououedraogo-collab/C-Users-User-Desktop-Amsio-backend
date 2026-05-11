@@ -1,0 +1,157 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Patient {
+  id               String   @id @default(uuid())
+  nom               String  
+  prenom            String
+  dateNaissance     DateTime
+  sexe              String
+  telephone         String
+  email             String   @unique
+  groupeSanguin     String? 
+  contactUrgence    String?
+  urgenceTelephone  String?
+  motDePasse        String
+  createdAt         DateTime @default(now())
+  updateAt          DateTime @updatedAt
+
+  rendezVous        RendezVous[]
+}
+
+model Medecin {
+  id          String   @id @default(uuid())
+  nom         String   
+  prenom      String
+  specialite  String
+  telephone   String  
+  email       String   @unique
+  langue      String?// <-- rendre optionnel
+  // ...
+  statut      StatutMedecin @default(ACTIF)
+  createAt    DateTime @default(now())
+  updateAt    DateTime @updatedAt
+
+  disponibilites Disponibilite[]
+  rendezVous     RendezVous[]
+}
+
+model Administrateur {
+  id          String   @id @default(uuid())
+  nom         String   @unique
+  prenom      String
+  email       String   @unique
+  motDePasse  String
+  createAt    DateTime @default(now())
+  updateAt    DateTime @updatedAt
+}
+
+model Disponibilite {
+  id         String   @id @default(uuid())
+  date       DateTime
+  jourSemaine String
+  heureDebut String
+  heureFin   String
+  statut     String
+  medecinId  String
+  medecin    Medecin  @relation(fields: [medecinId], references: [id])
+}
+
+
+model RendezVous {
+  id                String   @id @default(uuid())
+  patientId         String
+  medecinId         String
+  dateRendezVous    DateTime
+  heureRendezVous   String
+  motifConsultation String
+  statut            StatutRendezVous @default(DEMANDE)
+  dateCreation      DateTime @default(now())
+  creePar           String?
+  qrCode            String?
+
+  patient Patient @relation(fields: [patientId], references: [id])
+  medecin Medecin @relation(fields: [medecinId], references: [id])
+
+  consultation Consultation?
+}
+
+model Consultation {
+  id               String   @id @default(uuid())
+  rendezVousId     String   @unique
+  diagnostic       String
+  observation      String?
+  dateConsultation DateTime @default(now())
+
+  rendezVous RendezVous @relation(fields: [rendezVousId], references: [id])
+
+  ordonnance Ordonnance?
+
+  createAt    DateTime @default(now())
+  updateAt    DateTime @updatedAt
+}
+
+model Ordonnance {
+  id              String   @id @default(uuid())
+  consultationId  String   @unique
+  dateOrdonnance  DateTime @default(now())
+
+  consultation Consultation @relation(fields: [consultationId], references: [id])
+
+  medicaments OrdonnanceMedicament[]
+}
+
+model Medicament {
+  id          String   @id @default(uuid())
+  nom         String @unique
+  description String?
+
+  ordonnances OrdonnanceMedicament[]
+}
+
+model OrdonnanceMedicament {
+  id            String   @id @default(uuid())
+  ordonnanceId  String
+  medicamentId  String
+  dosage        String
+  duree         String
+  instructions  String?
+
+  ordonnance Ordonnance @relation(fields: [ordonnanceId], references: [id])
+  medicament Medicament @relation(fields: [medicamentId], references: [id])
+}
+
+model Log {
+  id             String   @id @default(uuid())
+  adminId        String
+  action         String
+  tableConcernee String
+  details        String?
+  dateAction     DateTime @default(now())
+}
+
+enum StatutMedecin {
+  ACTIF
+  EN_CONGE
+  INDISPONIBLE
+}
+
+enum StatutRendezVous {
+  DEMANDE
+  CONFIRME
+  REPORTE
+  ANNULE
+  MEDECIN_ABSENT
+}
